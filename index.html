@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R 價智能標價計算機</title>
+  <style>
+    /* ===== 現代化金融工具設計系統（零外部依賴） ===== */
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-xs: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-wrap {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    @media (min-width: 1024px) {
+      .app-wrap {
+        padding: 20px 24px 48px;
+      }
+    }
+
+    /* ===== 頂部標題列 ===== */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-weight: 800;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ===== 主雙欄響應式佈局 ===== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 360px 1fr;
+      }
+      .sidebar {
+        position: sticky;
+        top: 16px;
+      }
+    }
+
+    /* ===== 卡片與元件 ===== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+    }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ===== 按鈕 ===== */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: var(--radius-xs);
+    }
+
+    .btn-ghost-danger {
+      color: var(--red);
+      border-color: var(--red-border);
+      background: var(--red-bg);
+    }
+
+    .btn-ghost-danger:hover {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    /* ===== 表單控制項 ===== */
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .field-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xs);
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .input-group select {
+      width: 104px;
+      flex-shrink: 0;
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+
+    .input-group input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pill-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .pill-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .pill-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .seg-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-toggle button {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-radius: 4px;
+    }
+
+    .seg-toggle button.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    .section-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .tier-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .tier-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .tier-chip button {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+      color: var(--text-muted);
+    }
+
+    .tier-chip button:hover {
+      background: transparent;
+      color: var(--red);
+    }
+
+    /* ===== KPI 總覽條 ===== */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .kpi-val.green { color: var(--green); }
+    .kpi-val.red { color: var(--red); }
+    .kpi-val.amber { color: var(--amber); }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* ===== 徽章 ===== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-green {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .badge-red {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .badge-amber {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    .badge-neutral {
+      color: var(--text-secondary);
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    /* ===== 表格 ===== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.12s;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    tbody tr.row-zero {
+      background: #f8fafc;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .price-strong {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .sub-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* ===== SVG 長條圖 ===== */
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 12px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .legend-line {
+      display: inline-block;
+      width: 16px;
+      height: 0;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .chart-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    #svg-chart {
+      width: 100%;
+      min-width: 600px;
+      height: auto;
+      display: block;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius-xs);
+      padding: 8px 11px;
+      font-size: 12px;
+      box-shadow: var(--shadow);
+      z-index: 999;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* ===== 反推試算卡 ===== */
+    .reverse-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .reverse-grid {
+        grid-template-columns: 260px 1fr;
+        align-items: start;
+      }
+    }
+
+    .rev-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .rev-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .rev-box-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .rev-box-val {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .rev-be-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* ===== Toast 提示 ===== */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 1200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .inline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- 頂部標題列 -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">R</div>
+        <div>
+          <h1>R 價智能標價計算機</h1>
+          <p>輸入 R 價格、來貨單價、匯率與市價，自動計算不同毛利率標價與實賺盈虧</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-reset" type="button">重設預設值</button>
+        <button id="btn-download-html" type="button" class="btn-primary">下載獨立 HTML</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- 左側參數輸入面板 -->
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-head" style="margin-bottom:10px;">
+            <h2 class="card-title">基本定價參數</h2>
+          </div>
+
+          <div class="field">
+            <label for="inp-name">商品名稱（選填）</label>
+            <input type="text" id="inp-name" placeholder="例如：皮膚箱 1 箱" value="皮膚箱 1 箱" />
+          </div>
+
+          <div class="field">
+            <label for="inp-r">商品 R 價格</label>
+            <input type="number" id="inp-r" class="tabular" min="1" step="1" value="249" />
+            <div class="pill-grid" id="r-quick-pills"></div>
+          </div>
+
+          <div class="field">
+            <label for="inp-cost">R 價來貨成本</label>
+            <div class="input-group">
+              <input type="number" id="inp-cost" class="tabular" min="0.0001" step="0.001" value="0.046" />
+              <select id="sel-cost-unit">
+                <option value="HKD">HKD/R</option>
+                <option value="TWD">TWD/R</option>
+              </select>
+            </div>
+            <div class="pill-grid" style="align-items:center;">
+              <span class="sub-text">快速帶入：</span>
+              <button type="button" class="pill-btn" data-quick-cost="0.046">0.046</button>
+              <button type="button" class="pill-btn" data-quick-cost="0.034">0.034</button>
+            </div>
+            <div class="field-note tabular" id="note-cost-equiv">等於 1R = 0.2116 NT$</div>
+          </div>
+
+          <div class="field">
+            <label for="inp-fx">匯率（1 HKD = ? TWD）</label>
+            <input type="number" id="inp-fx" class="tabular" min="0.01" step="0.001" value="4.6" />
+            <div class="field-note tabular" id="note-fx-inv">1 NT$ = 0.2174 HKD</div>
+          </div>
+
+          <div class="field">
+            <label for="inp-ref">
+              <span>同行／市價「相比」（選填）</span>
+              <button type="button" id="btn-clear-ref" class="btn-sm" style="padding:1px 6px;font-size:11px;">清除</button>
+            </label>
+            <div class="input-group">
+              <input type="number" id="inp-ref" class="tabular" min="0" step="0.1" placeholder="留空隱藏比較" value="50" />
+              <select id="sel-ref-curr">
+                <option value="TWD">TWD</option>
+                <option value="HKD">HKD</option>
+              </select>
+            </div>
+            <div class="field-note tabular" id="note-ref-equiv">約 10.87 HKD</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="section-toggle" id="adv-toggle" aria-expanded="true">
+            <span>進階與雜費設定</span>
+            <span id="adv-arrow" style="font-size:12px;color:var(--text-muted);">收起 ▲</span>
+          </div>
+
+          <div id="adv-body">
+            <div class="field">
+              <label for="inp-fee-pct">平台／收款百分比手續費 (%)</label>
+              <input type="number" id="inp-fee-pct" class="tabular" min="0" max="99" step="0.1" value="0" />
+            </div>
+
+            <div class="field">
+              <label for="inp-fix-fee">每單固定手續費</label>
+              <div class="input-group">
+                <input type="number" id="inp-fix-fee" class="tabular" min="0" step="0.5" value="0" />
+                <select id="sel-fix-unit">
+                  <option value="HKD">HKD</option>
+                  <option value="TWD">TWD</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="sel-round">進位規則</label>
+              <select id="sel-round">
+                <option value="smart">智能進位（HKD &lt;5 進至 0.5，≥5 進整數；NT$ 進整數）</option>
+                <option value="none">不進位（小數兩位）</option>
+                <option value="ceil_int">全部無條件進位至整數</option>
+                <option value="round_int">整數四捨五入</option>
+                <option value="ceil_5">無條件進位至 5 的倍數</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>計算模式</label>
+              <div class="seg-toggle">
+                <button type="button" id="btn-mode-gm" class="active">毛利率（利潤 ÷ 售價）</button>
+                <button type="button" id="btn-mode-mu">加成率（利潤 ÷ 成本）</button>
+              </div>
+              <div class="field-note" id="note-mode-formula">公式：售價 = 總成本 ÷ (1 − 手續費% − 目標毛利率%)</div>
+            </div>
+
+            <div class="field">
+              <label for="inp-new-tier">管理毛利率／加成率檔位 (%)</label>
+              <div class="input-group">
+                <input type="number" id="inp-new-tier" class="tabular" min="0" max="95" step="0.5" placeholder="輸入如 12 或 18.5" />
+                <button type="button" id="btn-add-tier" class="btn-primary" style="flex-shrink:0;">新增</button>
+              </div>
+              <div class="tier-chips" id="tier-chips"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側主工作區 -->
+      <main class="workspace">
+        <!-- 1. KPI 總覽 -->
+        <section class="kpi-strip" id="kpi-strip" aria-label="關鍵數據總覽"></section>
+
+        <!-- 2. 不同毛利率標價對照表 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">不同毛利率標價對照表</h2>
+              <div class="card-sub" id="table-subtitle">以下顯示各目標檔位進位後的雙幣標價與扣除雜費後實賺盈虧</div>
+            </div>
+            <div class="inline-actions">
+              <span class="sub-text" style="font-weight:600;">對照幣別：</span>
+              <div class="seg-toggle" style="width:168px;">
+                <button type="button" id="btn-disp-twd" class="active">台幣 NT$</button>
+                <button type="button" id="btn-disp-hkd">港元 HKD</button>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>目標 %</th>
+                  <th class="num">未進位原價 (HKD / NT$)</th>
+                  <th class="num">建議標價 HKD</th>
+                  <th class="num">建議標價 NT$</th>
+                  <th class="num">實賺 HKD (實際毛利%)</th>
+                  <th class="num">實賺 NT$ (實際毛利%)</th>
+                  <th class="num">與市價相比</th>
+                  <th class="num">等效 HKD/R</th>
+                  <th style="text-align:center;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="tier-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. Inline SVG 長條圖 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">標價比較圖表（<span id="chart-curr-label">台幣 NT$</span>）</h2>
+              <div class="card-sub">滑鼠移至長條上可檢視精確售價、淨毛利與實際毛利率</div>
+            </div>
+          </div>
+          <div class="chart-legend" id="chart-legend"></div>
+          <div class="chart-container" id="chart-container"></div>
+        </section>
+
+        <!-- 4. 反推試算 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">反推試算（已知想賣價錢，反推毛利與最高來貨成本）</h2>
+              <div class="card-sub">快速測試心理價位（如 55 / 59 / 60 NT$）實際賺多少與可接受的來貨上限</div>
+            </div>
+          </div>
+          <div class="reverse-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label for="inp-rev-price">預計售價</label>
+              <div class="input-group">
+                <input type="number" id="inp-rev-price" class="tabular" min="0" step="0.5" value="60" />
+                <select id="sel-rev-curr">
+                  <option value="TWD">NT$</option>
+                  <option value="HKD">HKD</option>
+                </select>
+              </div>
+              <div class="field-note tabular" id="note-rev-equiv">折算約 13.04 HKD</div>
+            </div>
+            <div id="reverse-output"></div>
+          </div>
+        </section>
+
+        <!-- 5. 已儲存標價紀錄（批次清單 + 匯出） -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">已儲存標價紀錄（批次清單）</h2>
+              <div class="card-sub" id="saved-count-note">已儲存 0 筆商品</div>
+            </div>
+            <div class="inline-actions">
+              <button type="button" id="btn-export-csv">匯出 CSV（Excel）</button>
+              <button type="button" id="btn-copy-discord" class="btn-primary">複製全部為文字／Discord</button>
+              <button type="button" id="btn-clear-saved" class="btn-ghost-danger">清空清單</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width:780px;">
+              <thead>
+                <tr>
+                  <th>名稱</th>
+                  <th class="num">R 數</th>
+                  <th class="num">來貨成本 (HKD/R)</th>
+                  <th class="num">匯率</th>
+                  <th class="num">選定目標 %</th>
+                  <th class="num">建議 HKD</th>
+                  <th class="num">建議 NT$</th>
+                  <th class="num">實賺 HKD / NT$</th>
+                  <th style="text-align:center;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="saved-list-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 圖表提示框與非阻塞 Toast -->
+  <div id="chart-tooltip" class="chart-tooltip tabular"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ===== 預設常數與狀態 ===== */
+    const QUICK_R_VALUES = [30, 49, 199, 249, 449, 599, 649, 799, 999, 1149, 1299, 1899, 2199, 4999];
+    const DEFAULT_TIERS = [0, 5, 10, 15, 20, 25, 26, 30, 35, 40];
+    const LS_TIERS_KEY = "r_price_calc_tiers_v1";
+    const LS_SAVED_KEY = "r_price_calc_saved_v1";
+
+    const DEFAULT_INPUTS = {
+      name: "皮膚箱 1 箱",
+      r: 249,
+      costVal: 0.046,
+      costUnit: "HKD",
+      fx: 4.6,
+      refVal: 50,
+      refCurr: "TWD",
+      feePct: 0,
+      fixVal: 0,
+      fixUnit: "HKD",
+      roundRule: "smart",
+      mode: "gm", // "gm" | "mu"
+      displayCurr: "TWD", // "TWD" | "HKD"
+      revPrice: 60,
+      revCurr: "TWD"
+    };
+
+    let state = {
+      inputs: { ...DEFAULT_INPUTS },
+      tiers: loadStoredTiers(),
+      savedList: loadStoredSaved(),
+      advOpen: true
+    };
+
+    /* ===== localStorage 安全讀寫 ===== */
+    function loadStoredTiers() {
+      try {
+        const raw = localStorage.getItem(LS_TIERS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length > 0) {
+            return Array.from(new Set(arr.map(Number).filter(n => Number.isFinite(n) && n >= 0 && n <= 95))).sort((a, b) => a - b);
+          }
+        }
+      } catch (e) {}
+      return [...DEFAULT_TIERS];
+    }
+
+    function saveStoredTiers() {
+      try { localStorage.setItem(LS_TIERS_KEY, JSON.stringify(state.tiers)); } catch (e) {}
+    }
+
+    function loadStoredSaved() {
+      try {
+        const raw = localStorage.getItem(LS_SAVED_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) return arr;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveStoredSaved() {
+      try { localStorage.setItem(LS_SAVED_KEY, JSON.stringify(state.savedList)); } catch (e) {}
+    }
+
+    /* ===== 格式化與提示工具 ===== */
+    function fmtNum(n, dec = 2) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "-";
+      return Number(n).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtCompact(n, dec = 2) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "-";
+      const factor = Math.pow(10, dec);
+      const r = Math.round(n * factor) / factor;
+      return Number.isInteger(r) ? r.toLocaleString("en-US") : r.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: dec });
+    }
+
+    function escHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (e) {
+        showToast("複製失敗，請手動選取");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ===== 核心財務公式 ===== */
+    function applyRoundHkd(val, rule) {
+      if (rule === "none") return val;
+      if (rule === "smart") return val < 5 ? Math.ceil(val * 2 - 1e-9) / 2 : Math.ceil(val - 1e-9);
+      if (rule === "ceil_int") return Math.ceil(val - 1e-9);
+      if (rule === "round_int") return Math.round(val);
+      if (rule === "ceil_5") return Math.ceil(val / 5 - 1e-9) * 5;
+      return val;
+    }
+
+    function applyRoundTwd(hkdRounded, rawTwd, fx, rule) {
+      if (rule === "none") return rawTwd;
+      if (rule === "smart" || rule === "ceil_int") return Math.ceil(hkdRounded * fx - 1e-9);
+      if (rule === "round_int") return Math.round(hkdRounded * fx);
+      if (rule === "ceil_5") return Math.ceil((hkdRounded * fx) / 5 - 1e-9) * 5;
+      return Math.ceil(hkdRounded * fx - 1e-9);
+    }
+
+    function computeModel() {
+      const inp = state.inputs;
+      const R = Math.max(0, Number(inp.r) || 0);
+      const fx = Math.max(0.01, Number(inp.fx) || 4.6);
+      const costInput = Math.max(0, Number(inp.costVal) || 0);
+      const feePct = Math.min(99.9, Math.max(0, Number(inp.feePct) || 0));
+      const fee = feePct / 100;
+      const fixVal = Math.max(0, Number(inp.fixVal) || 0);
+
+      const costHkd = inp.costUnit === "HKD" ? R * costInput : (R * costInput) / fx;
+      const rToHkd = inp.costUnit === "HKD" ? costInput : costInput / fx;
+      const rToTwd = rToHkd * fx;
+      const fixHkd = inp.fixUnit === "HKD" ? fixVal : fixVal / fx;
+      const totalCostHkd = costHkd + fixHkd;
+      const totalCostTwd = totalCostHkd * fx;
+
+      const hasRef = inp.refVal !== "" && inp.refVal !== null && Number(inp.refVal) > 0;
+      const refHkd = hasRef ? (inp.refCurr === "HKD" ? Number(inp.refVal) : Number(inp.refVal) / fx) : null;
+      const refTwd = hasRef ? (inp.refCurr === "TWD" ? Number(inp.refVal) : Number(inp.refVal) * fx) : null;
+
+      let refProfitHkd = null, refProfitTwd = null, refGm = null, beRToHkd = null, beFx = null;
+      if (hasRef && refHkd > 0) {
+        refProfitHkd = refHkd * (1 - fee) - totalCostHkd;
+        refProfitTwd = refProfitHkd * fx;
+        refGm = (refProfitHkd / refHkd) * 100;
+        if (R > 0) beRToHkd = (refHkd * (1 - fee) - fixHkd) / R;
+        if (inp.refCurr === "TWD" && totalCostHkd > 0) {
+          beFx = (refTwd * (1 - fee)) / totalCostHkd;
+        }
+      }
+
+      const beDenom = 1 - fee;
+      const beRawHkd = beDenom > 0 ? totalCostHkd / beDenom : null;
+      const beRawTwd = beRawHkd !== null ? beRawHkd * fx : null;
+
+      const rows = state.tiers.map(tier => {
+        const t = tier / 100;
+        let denom, rawHkd;
+        if (inp.mode === "gm") {
+          denom = 1 - fee - t;
+          rawHkd = denom > 0 ? totalCostHkd / denom : null;
+        } else {
+          denom = 1 - fee;
+          rawHkd = denom > 0 ? (totalCostHkd * (1 + t)) / denom : null;
+        }
+        if (rawHkd === null || !Number.isFinite(rawHkd)) {
+          return { tier, reachable: false };
+        }
+        const rawTwd = rawHkd * fx;
+        const roundHkd = applyRoundHkd(rawHkd, inp.roundRule);
+        const roundTwd = applyRoundTwd(roundHkd, rawTwd, fx, inp.roundRule);
+        const profitHkd = roundHkd * (1 - fee) - totalCostHkd;
+        const actualGmHkd = roundHkd > 0 ? (profitHkd / roundHkd) * 100 : 0;
+        const profitTwd = roundTwd * (1 - fee) - totalCostTwd;
+        const actualGmTwd = roundTwd > 0 ? (profitTwd / roundTwd) * 100 : 0;
+        const impliedRate = R > 0 ? roundHkd / R : 0;
+
+        const diffTwd = hasRef ? roundTwd - refTwd : null;
+        const diffTwdPct = hasRef && refTwd > 0 ? (diffTwd / refTwd) * 100 : null;
+        const diffHkd = hasRef ? roundHkd - refHkd : null;
+        const diffHkdPct = hasRef && refHkd > 0 ? (diffHkd / refHkd) * 100 : null;
+
+        return {
+          tier,
+          reachable: true,
+          rawHkd,
+          rawTwd,
+          roundHkd,
+          roundTwd,
+          profitHkd,
+          actualGmHkd,
+          profitTwd,
+          actualGmTwd,
+          impliedRate,
+          diffTwd,
+          diffTwdPct,
+          diffHkd,
+          diffHkdPct
+        };
+      });
+
+      return {
+        R, fx, fee, feePct, fixHkd, costHkd, rToHkd, rToTwd,
+        totalCostHkd, totalCostTwd,
+        hasRef, refHkd, refTwd, refProfitHkd, refProfitTwd, refGm, beRToHkd, beFx,
+        beRawHkd, beRawTwd,
+        rows
+      };
+    }
+
+    /* ===== 渲染函式 ===== */
+    function renderQuickRPills() {
+      const container = document.getElementById("r-quick-pills");
+      container.innerHTML = QUICK_R_VALUES.map(v =>
+        `<button type="button" class="pill-btn ${Number(state.inputs.r) === v ? "active" : ""}" data-r="${v}">${v}</button>`
+      ).join("");
+    }
+
+    function renderTierChips() {
+      const container = document.getElementById("tier-chips");
+      container.innerHTML = state.tiers.map(t =>
+        `<span class="tier-chip tabular">${t}% <button type="button" data-del-tier="${t}" title="移除 ${t}%">×</button></span>`
+      ).join("");
+    }
+
+    function syncInputNotes(m) {
+      const inp = state.inputs;
+      document.getElementById("note-cost-equiv").textContent = inp.costUnit === "HKD"
+        ? `等於 1R = ${m.rToTwd.toFixed(4)} NT$`
+        : `等於 1R = ${m.rToHkd.toFixed(5)} HKD`;
+      document.getElementById("note-fx-inv").textContent = `1 NT$ = ${(1 / m.fx).toFixed(4)} HKD`;
+      document.getElementById("note-ref-equiv").textContent = m.hasRef
+        ? (inp.refCurr === "TWD" ? `約 ${fmtNum(m.refHkd)} HKD` : `約 ${fmtNum(m.refTwd)} NT$`)
+        : "未設定市價比較";
+
+      document.getElementById("btn-mode-gm").classList.toggle("active", inp.mode === "gm");
+      document.getElementById("btn-mode-mu").classList.toggle("active", inp.mode === "mu");
+      document.getElementById("note-mode-formula").textContent = inp.mode === "gm"
+        ? "公式：售價 = 總成本 ÷ (1 − 手續費% − 目標毛利率%)"
+        : "公式：售價 = 總成本 × (1 + 目標加成率%) ÷ (1 − 手續費%)";
+
+      document.getElementById("btn-disp-twd").classList.toggle("active", inp.displayCurr === "TWD");
+      document.getElementById("btn-disp-hkd").classList.toggle("active", inp.displayCurr === "HKD");
+      document.getElementById("chart-curr-label").textContent = inp.displayCurr === "TWD" ? "台幣 NT$" : "港元 HKD";
+    }
+
+    function renderKpis(m) {
+      const strip = document.getElementById("kpi-strip");
+      const fixNote = m.fixHkd > 0 ? `（含固定費 ${fmtNum(m.fixHkd)} HKD）` : "";
+
+      let refCardHtml = `
+        <div class="kpi-card">
+          <div class="kpi-label">跟市價（相比）盈虧</div>
+          <div class="kpi-val" style="font-size:17px;color:var(--text-muted);">未填市價</div>
+          <div class="kpi-sub">可在左側填入同行市價以計算差額與盈虧</div>
+        </div>
+      `;
+      if (m.hasRef) {
+        const isGain = m.refProfitTwd >= 0;
+        refCardHtml = `
+          <div class="kpi-card">
+            <div class="kpi-label">跟市價（${fmtCompact(m.refTwd)} NT$ / ${fmtNum(m.refHkd)} HKD）盈虧</div>
+            <div class="kpi-val tabular ${isGain ? "green" : "red"}">${isGain ? "+" : ""}${fmtNum(m.refProfitTwd)} NT$</div>
+            <div class="kpi-sub tabular">${isGain ? "+" : ""}${fmtNum(m.refProfitHkd)} HKD（毛利率 ${m.refGm.toFixed(1)}%）</div>
+          </div>
+        `;
+      }
+
+      let beSubHtml = `0% 打和參考`;
+      if (m.hasRef) {
+        const parts = [];
+        if (m.beRToHkd !== null) parts.push(`打和 ${m.beRToHkd.toFixed(5)} HKD/R`);
+        if (m.beFx !== null) parts.push(`打和匯率 ${m.beFx.toFixed(3)}`);
+        beSubHtml = parts.join("｜");
+      }
+
+      strip.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">來貨總成本 ${fixNote}</div>
+          <div class="kpi-val tabular">${fmtNum(m.totalCostHkd)} HKD</div>
+          <div class="kpi-sub tabular">${fmtNum(m.totalCostTwd)} NT$（${m.R.toLocaleString("en-US")}R）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">換算匯率基準</div>
+          <div class="kpi-val tabular">${m.rToTwd.toFixed(4)} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">NT$/R</span></div>
+          <div class="kpi-sub tabular">1 HKD = ${m.fx} TWD｜1 NT$ = ${(1 / m.fx).toFixed(4)} HKD</div>
+        </div>
+        ${refCardHtml}
+        <div class="kpi-card">
+          <div class="kpi-label">打和門檻（0% 毛利）</div>
+          <div class="kpi-val tabular">${m.beRawHkd !== null ? `${fmtNum(m.beRawHkd)} HKD` : "-"}</div>
+          <div class="kpi-sub tabular">${m.beRawTwd !== null ? `${fmtNum(m.beRawTwd)} NT$` : "-"}｜${beSubHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderTable(m) {
+      const tbody = document.getElementById("tier-table-body");
+      const disp = state.inputs.displayCurr;
+      const roundRule = state.inputs.roundRule;
+      const decHkd = roundRule === "none" ? 2 : (roundRule === "smart" ? 1 : 0);
+      const decTwd = roundRule === "none" ? 2 : 0;
+
+      tbody.innerHTML = m.rows.map(row => {
+        if (!row.reachable) {
+          return `
+            <tr>
+              <td class="tabular"><b>${row.tier}%</b></td>
+              <td colspan="8"><span class="badge badge-red">無法達成：抽成 + 毛利率 ≥ 100%</span></td>
+            </tr>
+          `;
+        }
+
+        let diffHtml = `<span class="sub-text">-</span>`;
+        if (m.hasRef) {
+          const val = disp === "TWD" ? row.diffTwd : row.diffHkd;
+          const pct = disp === "TWD" ? row.diffTwdPct : row.diffHkdPct;
+          const unit = disp === "TWD" ? "NT$" : "HKD";
+          const isOk = val <= 0;
+          diffHtml = `<span class="badge ${isOk ? "badge-green" : "badge-red"}">${val > 0 ? "+" : ""}${fmtCompact(val, disp === "TWD" ? 1 : 2)} ${unit} (${pct > 0 ? "+" : ""}${pct.toFixed(1)}%)</span>`;
+        }
+
+        const pHkdClass = row.profitHkd < 0 ? "badge-red" : (row.actualGmHkd < 5 ? "badge-amber" : "badge-green");
+        const pTwdClass = row.profitTwd < 0 ? "badge-red" : (row.actualGmTwd < 5 ? "badge-amber" : "badge-green");
+
+        return `
+          <tr class="${row.tier === 0 ? "row-zero" : ""}">
+            <td class="tabular"><b>${row.tier}%</b></td>
+            <td class="num tabular sub-text">${fmtNum(row.rawHkd)} HKD / ${fmtNum(row.rawTwd)} NT$</td>
+            <td class="num tabular"><span class="price-strong">${fmtCompact(row.roundHkd, Math.max(decHkd, 2))}</span> <span class="sub-text">HKD</span></td>
+            <td class="num tabular"><span class="price-strong">${fmtCompact(row.roundTwd, decTwd)}</span> <span class="sub-text">NT$</span></td>
+            <td class="num tabular"><span class="badge ${pHkdClass}">${row.profitHkd >= 0 ? "+" : ""}${fmtNum(row.profitHkd)} (${row.actualGmHkd.toFixed(1)}%)</span></td>
+            <td class="num tabular"><span class="badge ${pTwdClass}">${row.profitTwd >= 0 ? "+" : ""}${fmtNum(row.profitTwd)} (${row.actualGmTwd.toFixed(1)}%)</span></td>
+            <td class="num tabular">${diffHtml}</td>
+            <td class="num tabular sub-text">${row.impliedRate.toFixed(5)}</td>
+            <td style="text-align:center;">
+              <div class="inline-actions" style="justify-content:center;">
+                <button type="button" class="btn-sm" data-copy-tier="${row.tier}">複製</button>
+                <button type="button" class="btn-sm btn-primary" data-save-tier="${row.tier}">＋加入清單</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderChart(m) {
+      const container = document.getElementById("chart-container");
+      const legend = document.getElementById("chart-legend");
+      const disp = state.inputs.displayCurr;
+      const unit = disp === "TWD" ? "NT$" : "HKD";
+      const costLine = disp === "TWD" ? m.totalCostTwd : m.totalCostHkd;
+      const refLine = m.hasRef ? (disp === "TWD" ? m.refTwd : m.refHkd) : null;
+      const validRows = m.rows.filter(r => r.reachable);
+
+      legend.innerHTML = `
+        <span><span class="legend-dot" style="background:#2563eb;"></span>建議標價（低於或等於市價為綠、高於市價為藍）</span>
+        <span><span class="legend-line" style="border-top:2px solid #0f172a;"></span>來貨總成本 (${fmtNum(costLine)} ${unit})</span>
+        ${m.hasRef ? `<span><span class="legend-line" style="border-top:2px dashed #dc2626;"></span>同行市價 (${fmtCompact(refLine)} ${unit})</span>` : ""}
+      `;
+
+      if (validRows.length === 0) {
+        container.innerHTML = `<div class="empty-state">目前參數下無可達成的目標檔位</div>`;
+        return;
+      }
+
+      const W = 780, H = 290;
+      const padL = 56, padR = 24, padT = 26, padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const vals = validRows.map(r => disp === "TWD" ? r.roundTwd : r.roundHkd);
+      let maxVal = Math.max(...vals, costLine, refLine || 0, 1);
+      maxVal *= 1.15;
+
+      const yOf = v => padT + plotH - (Math.max(0, v) / maxVal) * plotH;
+      const stepW = plotW / validRows.length;
+      const barW = Math.min(44, stepW * 0.62);
+
+      let svg = `<svg id="svg-chart" viewBox="0 0 ${W} ${H}" aria-label="建議標價比較圖">`;
+
+      // 網格線
+      for (let i = 0; i <= 4; i++) {
+        const v = (maxVal * i) / 4;
+        const y = yOf(v);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b" class="tabular">${fmtCompact(v, 0)}</text>`;
+      }
+
+      // 長條
+      validRows.forEach((r, idx) => {
+        const val = disp === "TWD" ? r.roundTwd : r.roundHkd;
+        const prof = disp === "TWD" ? r.profitTwd : r.profitHkd;
+        const gm = disp === "TWD" ? r.actualGmTwd : r.actualGmHkd;
+        const x = padL + stepW * idx + (stepW - barW) / 2;
+        const y = yOf(val);
+        const h = Math.max(2, padT + plotH - y);
+        const fill = prof < 0 ? "#dc2626" : (m.hasRef && val <= refLine ? "#059669" : "#2563eb");
+
+        svg += `
+          <g class="bar-group" data-tier="${r.tier}" data-val="${fmtCompact(val)}" data-prof="${fmtNum(prof)}" data-gm="${gm.toFixed(1)}" style="cursor:pointer;">
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${fill}" opacity="0.92" />
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" class="tabular">${fmtCompact(val)}</text>
+            <text x="${x + barW / 2}" y="${H - 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#475569" class="tabular">${r.tier}%</text>
+          </g>
+        `;
+      });
+
+      // 來貨總成本線
+      const yCost = yOf(costLine);
+      svg += `<line x1="${padL}" y1="${yCost}" x2="${W - padR}" y2="${yCost}" stroke="#0f172a" stroke-width="1.8" />`;
+      svg += `<text x="${W - padR}" y="${yCost - 5}" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f172a">成本 ${fmtNum(costLine)}</text>`;
+
+      // 同行市價線
+      if (m.hasRef) {
+        const yRef = yOf(refLine);
+        svg += `<line x1="${padL}" y1="${yRef}" x2="${W - padR}" y2="${yRef}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,4" />`;
+        svg += `<text x="${padL + 4}" y="${yRef - 5}" text-anchor="start" font-size="10.5" font-weight="700" fill="#dc2626">市價 ${fmtCompact(refLine)}</text>`;
+      }
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+
+      const tooltip = document.getElementById("chart-tooltip");
+      container.querySelectorAll(".bar-group").forEach(g => {
+        g.addEventListener("mousemove", e => {
+          const rect = g.querySelector("rect");
+          rect.setAttribute("opacity", "1");
+          tooltip.style.display = "block";
+          tooltip.style.left = `${Math.min(window.innerWidth - 200, e.clientX + 12)}px`;
+          tooltip.style.top = `${Math.max(10, e.clientY - 14)}px`;
+          tooltip.innerHTML = `
+            <div style="font-weight:700;">目標 ${g.dataset.tier}%</div>
+            <div>建議標價：<b>${g.dataset.val} ${unit}</b></div>
+            <div>扣費淨毛利：<b>${Number(g.dataset.prof) >= 0 ? "+" : ""}${g.dataset.prof} ${unit}</b></div>
+            <div>實際毛利率：<b>${g.dataset.gm}%</b></div>
+          `;
+        });
+        g.addEventListener("mouseleave", () => {
+          const rect = g.querySelector("rect");
+          rect.setAttribute("opacity", "0.92");
+          tooltip.style.display = "none";
+        });
+      });
+    }
+
+    function renderReverse(m) {
+      const pVal = Math.max(0, Number(state.inputs.revPrice) || 0);
+      const pCurr = state.inputs.revCurr;
+      const revHkd = pCurr === "HKD" ? pVal : pVal / m.fx;
+      const revTwd = pCurr === "TWD" ? pVal : pVal * m.fx;
+      document.getElementById("note-rev-equiv").textContent = pCurr === "TWD"
+        ? `折算約 ${fmtNum(revHkd)} HKD`
+        : `折算約 ${fmtNum(revTwd)} NT$`;
+
+      const profitHkd = revHkd * (1 - m.fee) - m.totalCostHkd;
+      const profitTwd = profitHkd * m.fx;
+      const gm = revHkd > 0 ? (profitHkd / revHkd) * 100 : 0;
+      const mu = m.totalCostHkd > 0 ? (profitHkd / m.totalCostHkd) * 100 : 0;
+
+      const beChips = [0, 10, 15, 20].map(t => {
+        const maxRate = m.R > 0 ? (revHkd * (1 - m.fee - t / 100) - m.fixHkd) / m.R : 0;
+        return `<span class="badge ${maxRate > 0 ? "badge-neutral" : "badge-red"} tabular">${t}% 毛利最高來貨：${maxRate > 0 ? maxRate.toFixed(5) : "無法達成"} HKD/R</span>`;
+      }).join("");
+
+      document.getElementById("reverse-output").innerHTML = `
+        <div class="rev-stats">
+          <div class="rev-box">
+            <div class="rev-box-label">扣費後實賺（HKD / NT$）</div>
+            <div class="rev-box-val tabular" style="color:${profitHkd >= 0 ? "var(--green)" : "var(--red)"};">${profitHkd >= 0 ? "+" : ""}${fmtNum(profitHkd)} / ${profitTwd >= 0 ? "+" : ""}${fmtNum(profitTwd)}</div>
+          </div>
+          <div class="rev-box">
+            <div class="rev-box-label">實際毛利率（利潤 ÷ 售價）</div>
+            <div class="rev-box-val tabular" style="color:${gm >= 0 ? "var(--green)" : "var(--red)"};">${gm.toFixed(1)}%</div>
+          </div>
+          <div class="rev-box">
+            <div class="rev-box-label">加成率（利潤 ÷ 成本）</div>
+            <div class="rev-box-val tabular">${mu.toFixed(1)}%</div>
+          </div>
+        </div>
+        <div class="rev-be-grid">${beChips}</div>
+      `;
+    }
+
+    function renderSavedList() {
+      const tbody = document.getElementById("saved-list-body");
+      const note = document.getElementById("saved-count-note");
+      note.textContent = `已儲存 ${state.savedList.length} 筆商品`;
+
+      if (state.savedList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">點擊上方表格任一列的「＋加入清單」即可收集多項商品並匯出。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.savedList.map((it, idx) => `
+        <tr>
+          <td style="font-weight:700;">${escHtml(it.name)}</td>
+          <td class="num tabular">${Number(it.r).toLocaleString("en-US")}</td>
+          <td class="num tabular">${Number(it.rToHkd).toFixed(5)}</td>
+          <td class="num tabular">${it.fx}</td>
+          <td class="num tabular"><span class="badge badge-neutral">${it.tier}%</span></td>
+          <td class="num tabular" style="font-weight:700;">${fmtCompact(it.hkd)}</td>
+          <td class="num tabular" style="font-weight:700;">${fmtCompact(it.twd, 0)}</td>
+          <td class="num tabular">
+            <span class="badge ${it.profitHkd >= 0 ? "badge-green" : "badge-red"}">
+              ${it.profitHkd >= 0 ? "+" : ""}${fmtNum(it.profitHkd)} / ${it.profitTwd >= 0 ? "+" : ""}${fmtNum(it.profitTwd)}
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <button type="button" class="btn-sm btn-ghost-danger" data-del-saved="${idx}">刪除</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll() {
+      const m = computeModel();
+      renderQuickRPills();
+      renderTierChips();
+      syncInputNotes(m);
+      renderKpis(m);
+      renderTable(m);
+      renderChart(m);
+      renderReverse(m);
+      renderSavedList();
+    }
+
+    /* ===== 同步表單控制項數值 ===== */
+    function syncFormFromState() {
+      const i = state.inputs;
+      document.getElementById("inp-name").value = i.name;
+      document.getElementById("inp-r").value = i.r;
+      document.getElementById("inp-cost").value = i.costVal;
+      document.getElementById("sel-cost-unit").value = i.costUnit;
+      document.getElementById("inp-fx").value = i.fx;
+      document.getElementById("inp-ref").value = i.refVal === null ? "" : i.refVal;
+      document.getElementById("sel-ref-curr").value = i.refCurr;
+      document.getElementById("inp-fee-pct").value = i.feePct;
+      document.getElementById("inp-fix-fee").value = i.fixVal;
+      document.getElementById("sel-fix-unit").value = i.fixUnit;
+      document.getElementById("sel-round").value = i.roundRule;
+      document.getElementById("inp-rev-price").value = i.revPrice;
+      document.getElementById("sel-rev-curr").value = i.revCurr;
+    }
+
+    /* ===== 事件綁定 ===== */
+    function bindEvents() {
+      const liveFields = [
+        ["inp-name", "name", v => v],
+        ["inp-r", "r", v => Number(v)],
+        ["inp-cost", "costVal", v => Number(v)],
+        ["sel-cost-unit", "costUnit", v => v],
+        ["inp-fx", "fx", v => Number(v)],
+        ["inp-ref", "refVal", v => v === "" ? "" : Number(v)],
+        ["sel-ref-curr", "refCurr", v => v],
+        ["inp-fee-pct", "feePct", v => Number(v)],
+        ["inp-fix-fee", "fixVal", v => Number(v)],
+        ["sel-fix-unit", "fixUnit", v => v],
+        ["sel-round", "roundRule", v => v],
+        ["inp-rev-price", "revPrice", v => Number(v)],
+        ["sel-rev-curr", "revCurr", v => v]
+      ];
+      liveFields.forEach(([id, key, fn]) => {
+        const el = document.getElementById(id);
+        const handler = e => {
+          state.inputs[key] = fn(e.target.value);
+          renderAll();
+        };
+        el.addEventListener("input", handler);
+        el.addEventListener("change", handler);
+      });
+
+      document.getElementById("r-quick-pills").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-r]");
+        if (!btn) return;
+        state.inputs.r = Number(btn.dataset.r);
+        document.getElementById("inp-r").value = state.inputs.r;
+        renderAll();
+      });
+
+      document.querySelectorAll("button[data-quick-cost]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.inputs.costVal = Number(btn.dataset.quickCost);
+          state.inputs.costUnit = "HKD";
+          document.getElementById("inp-cost").value = state.inputs.costVal;
+          document.getElementById("sel-cost-unit").value = "HKD";
+          renderAll();
+        });
+      });
+
+      document.getElementById("btn-clear-ref").addEventListener("click", () => {
+        state.inputs.refVal = "";
+        document.getElementById("inp-ref").value = "";
+        renderAll();
+      });
+
+      document.getElementById("adv-toggle").addEventListener("click", () => {
+        state.advOpen = !state.advOpen;
+        document.getElementById("adv-body").style.display = state.advOpen ? "block" : "none";
+        document.getElementById("adv-arrow").textContent = state.advOpen ? "收起 ▲" : "展開 ▼";
+      });
+
+      document.getElementById("btn-mode-gm").addEventListener("click", () => {
+        state.inputs.mode = "gm";
+        renderAll();
+      });
+      document.getElementById("btn-mode-mu").addEventListener("click", () => {
+        state.inputs.mode = "mu";
+        renderAll();
+      });
+
+      document.getElementById("btn-disp-twd").addEventListener("click", () => {
+        state.inputs.displayCurr = "TWD";
+        renderAll();
+      });
+      document.getElementById("btn-disp-hkd").addEventListener("click", () => {
+        state.inputs.displayCurr = "HKD";
+        renderAll();
+      });
+
+      document.getElementById("btn-add-tier").addEventListener("click", () => {
+        const inp = document.getElementById("inp-new-tier");
+        const val = parseFloat(inp.value);
+        if (!Number.isFinite(val) || val < 0 || val > 95) {
+          showToast("請輸入 0 至 95 之間的數值");
+          return;
+        }
+        if (!state.tiers.includes(val)) {
+          state.tiers.push(val);
+          state.tiers.sort((a, b) => a - b);
+          saveStoredTiers();
+        }
+        inp.value = "";
+        renderAll();
+        showToast(`已新增 ${val}% 檔位`);
+      });
+
+      document.getElementById("tier-chips").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-del-tier]");
+        if (!btn) return;
+        const val = Number(btn.dataset.delTier);
+        if (state.tiers.length <= 1) {
+          showToast("至少需保留一個檔位");
+          return;
+        }
+        state.tiers = state.tiers.filter(t => t !== val);
+        saveStoredTiers();
+        renderAll();
+      });
+
+      document.getElementById("tier-table-body").addEventListener("click", e => {
+        const copyBtn = e.target.closest("button[data-copy-tier]");
+        const saveBtn = e.target.closest("button[data-save-tier]");
+        if (!copyBtn && !saveBtn) return;
+
+        const tier = Number((copyBtn || saveBtn).dataset.copyTier || (copyBtn || saveBtn).dataset.saveTier);
+        const m = computeModel();
+        const row = m.rows.find(r => r.tier === tier);
+        if (!row || !row.reachable) return;
+
+        const name = (state.inputs.name || "").trim() || `${m.R}R 商品`;
+        if (copyBtn) {
+          const text = `${name} (${m.R}R) → ${fmtCompact(row.roundHkd)} HKD$ / ${fmtCompact(row.roundTwd, 0)} NT$`;
+          copyToClipboard(text, `已複製：${text}`);
+        } else if (saveBtn) {
+          state.savedList.unshift({
+            name,
+            r: m.R,
+            rToHkd: m.rToHkd,
+            fx: m.fx,
+            tier,
+            hkd: row.roundHkd,
+            twd: row.roundTwd,
+            profitHkd: row.profitHkd,
+            profitTwd: row.profitTwd
+          });
+          saveStoredSaved();
+          renderSavedList();
+          showToast(`已加入清單：${name} (${tier}%)`);
+        }
+      });
+
+      document.getElementById("saved-list-body").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-del-saved]");
+        if (!btn) return;
+        const idx = Number(btn.dataset.delSaved);
+        state.savedList.splice(idx, 1);
+        saveStoredSaved();
+        renderSavedList();
+        showToast("已刪除紀錄");
+      });
+
+      document.getElementById("btn-clear-saved").addEventListener("click", () => {
+        if (state.savedList.length === 0) return;
+        state.savedList = [];
+        saveStoredSaved();
+        renderSavedList();
+        showToast("已清空標價紀錄");
+      });
+
+      document.getElementById("btn-export-csv").addEventListener("click", () => {
+        if (state.savedList.length === 0) {
+          showToast("清單目前為空，請先加入商品");
+          return;
+        }
+        const headers = ["名稱", "R數", "來貨成本_HKD_per_R", "匯率", "選定目標_%", "建議_HKD", "建議_NT$", "實賺_HKD", "實賺_NT$"];
+        const esc = v => {
+          const s = String(v ?? "");
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const rows = [headers.join(",")];
+        state.savedList.forEach(it => {
+          rows.push([it.name, it.r, Number(it.rToHkd).toFixed(5), it.fx, it.tier, fmtCompact(it.hkd), fmtCompact(it.twd, 0), it.profitHkd.toFixed(2), it.profitTwd.toFixed(2)].map(esc).join(","));
+        });
+        const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "R價標價紀錄.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast("已下載 Excel 專用 CSV");
+      });
+
+      document.getElementById("btn-copy-discord").addEventListener("click", () => {
+        if (state.savedList.length === 0) {
+          showToast("清單目前為空，請先加入商品");
+          return;
+        }
+        const lines = state.savedList.map(it =>
+          `**${it.name} (${it.r}R) → ${fmtCompact(it.hkd)} HKD$ / ${fmtCompact(it.twd, 0)} NT$**`
+        );
+        copyToClipboard(lines.join("\n"), "已複製全部清單為 Discord 文字！");
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        state.inputs = { ...DEFAULT_INPUTS };
+        state.tiers = [...DEFAULT_TIERS];
+        saveStoredTiers();
+        syncFormFromState();
+        renderAll();
+        showToast("已重設預設值");
+      });
+
+      document.getElementById("btn-download-html").addEventListener("click", () => {
+        const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "r_pricing_calculator.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast("已下載獨立離線 HTML 檔");
+      });
+    }
+
+    /* ===== 初始化 ===== */
+    syncFormFromState();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
